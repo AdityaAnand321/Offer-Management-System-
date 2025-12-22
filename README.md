@@ -24,8 +24,7 @@ A full-stack MERN application for managing discount coupons and offers for onlin
 - **Frontend**: React.js, React Router, Axios
 - **Backend**: Node.js, Express.js
 - **Database**: MongoDB (MongoDB Atlas)
-- **Authentication**: JWT (JSON Web Tokens)
-- **Password Hashing**: bcryptjs
+ 
 
 ## Project Structure
 
@@ -45,7 +44,7 @@ final/
 │   └── package.json
 └── README.md
 ```
-
+<!-- 
 ## Installation & Setup
 
 ### Prerequisites
@@ -162,4 +161,4 @@ The app will run on `http://localhost:3000`
 
 
 
-
+ -->
