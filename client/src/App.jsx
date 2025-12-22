@@ -6,6 +6,8 @@ import Register from './components/Register';
 import StoreDashboard from './components/StoreDashboard';
 import UserDashboard from './components/UserDashboard';
 import Analytics from './components/Analytics';
+import ContactUs from './components/ContactUs';
+import Wishlist from './components/Wishlist';
 import PrivateRoute from './components/PrivateRoute';
 import NavigationLoader from './components/NavigationLoader';
 import { LoadingProvider } from './contexts/LoadingContext';
@@ -41,6 +43,14 @@ const AppContent = () => {
           }
         />
         <Route
+          path="/user/wishlist"
+          element={
+            <PrivateRoute>
+              <Wishlist />
+            </PrivateRoute>
+          }
+        />
+        <Route
           path="/store/analytics"
           element={
             <PrivateRoute>
@@ -48,6 +58,7 @@ const AppContent = () => {
             </PrivateRoute>
           }
         />
+        <Route path="/contact" element={<ContactUs />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </>
@@ -65,8 +76,6 @@ function App() {
 }
 
 export default App;
-
-
 
 
 

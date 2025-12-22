@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import api from '../utils/api';
 import './Dashboard.css';
 import Footer from './Footer';
+import Navbar from './Navbar';
 import { useLoading } from '../contexts/LoadingContext';
 
 // --- Internal Component: Custom Particle Background ---
@@ -97,12 +98,10 @@ const ParticleBackground = () => {
 };
 
 // --- More Info Modal Component ---
-const CouponDetailModal = ({ coupon, isOpen, onClose, onUse, isUsed }) => {
+const CouponDetailModal = ({ coupon, isOpen, onClose, onUse, isUsed, onToggleWishlist, inWishlist, loadingWishlist }) => {
   if (!isOpen || !coupon) return null;
 
   const expired = new Date(coupon.expiryDate) < new Date();
-  const totalIssued = Number(coupon.totalCouponsIssued) || Number(coupon.maxUsage) || Number(coupon.totalCount) || 0;
-  const remaining = totalIssued > 0 ? Math.max(0, totalIssued - (coupon.usageCount || 0)) : null;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm" onClick={onClose}>
@@ -144,10 +143,6 @@ const CouponDetailModal = ({ coupon, isOpen, onClose, onUse, isUsed }) => {
               <span className="text-slate-600">Minimum Price:</span>
               <span className="font-semibold text-slate-900">₹{Number(coupon.minimumPrice) || 0}</span>
             </div>
-            <div className="flex justify-between">
-              <span className="text-slate-600">Total Coupons Issued:</span>
-              <span className="font-semibold text-slate-900">{Number(coupon.totalCouponsIssued) || Number(coupon.maxUsage) || Number(coupon.totalCount) || 0}</span>
-            </div>
             {coupon.category && (
               <div className="flex justify-between">
                 <span className="text-slate-600">Category:</span>
@@ -155,10 +150,8 @@ const CouponDetailModal = ({ coupon, isOpen, onClose, onUse, isUsed }) => {
               </div>
             )}
             <div className="flex justify-between">
-              <span className="text-slate-600">Remaining:</span>
-              <span className="font-semibold text-slate-900">
-                {remaining !== null ? remaining : 'Unlimited'}
-              </span>
+              <span className="text-slate-600">Usage Count:</span>
+              <span className="font-semibold text-slate-900">{coupon.usageCount || 0}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-slate-600">Expiry Date:</span>
@@ -174,36 +167,57 @@ const CouponDetailModal = ({ coupon, isOpen, onClose, onUse, isUsed }) => {
             </div>
           </div>
 
-          <div className="flex gap-3">
-            <button
-              onClick={() => {
-                navigator.clipboard.writeText(coupon.code);
-                alert(`Code "${coupon.code}" copied!`);
-              }}
-              className="flex-1 px-4 py-3 bg-blue-600 text-white font-semibold rounded-xl hover:bg-blue-700 transition-colors"
-            >
-              Copy Code
-            </button>
-            <button
-              onClick={() => {
-                window.open(coupon.redirectLink, '_blank');
-              }}
-              disabled={expired}
-              className="flex-1 px-4 py-3 bg-slate-900 text-white font-semibold rounded-xl hover:bg-slate-800 disabled:bg-slate-300 disabled:cursor-not-allowed transition-colors"
-            >
-              Visit Store
-            </button>
-            {!isUsed && !expired && (
+          <div className="flex flex-col gap-3">
+            <div className="flex gap-3">
               <button
                 onClick={() => {
-                  onUse(coupon._id, coupon.code);
-                  onClose();
+                  navigator.clipboard.writeText(coupon.code);
+                  alert(`Code "${coupon.code}" copied!`);
                 }}
-                className="flex-1 px-4 py-3 bg-green-600 text-white font-semibold rounded-xl hover:bg-green-700 transition-colors"
+                className="flex-1 px-4 py-3 bg-blue-600 text-white font-semibold rounded-xl hover:bg-blue-700 transition-colors"
               >
-                Mark Used
+                Copy Code
               </button>
-            )}
+              <button
+                onClick={() => {
+                  window.open(coupon.redirectLink, '_blank');
+                }}
+                disabled={expired}
+                className="flex-1 px-4 py-3 bg-slate-900 text-white font-semibold rounded-xl hover:bg-slate-800 disabled:bg-slate-300 disabled:cursor-not-allowed transition-colors"
+              >
+                Visit Store
+              </button>
+              {!isUsed && !expired && (
+                <button
+                  onClick={() => {
+                    onUse(coupon._id, coupon.code);
+                    onClose();
+                  }}
+                  className="flex-1 px-4 py-3 bg-green-600 text-white font-semibold rounded-xl hover:bg-green-700 transition-colors"
+                >
+                  Mark Used
+                </button>
+              )}
+            </div>
+            <button
+              onClick={() => onToggleWishlist(coupon._id)}
+              disabled={loadingWishlist}
+              className={`w-full px-4 py-3 font-semibold rounded-xl transition-colors flex items-center justify-center gap-2 ${
+                inWishlist
+                  ? 'bg-red-50 text-red-600 hover:bg-red-100 border border-red-200'
+                  : 'bg-slate-50 text-slate-700 hover:bg-slate-100 border border-slate-200'
+              }`}
+            >
+              <svg 
+                className="w-5 h-5" 
+                fill={inWishlist ? 'currentColor' : 'none'} 
+                viewBox="0 0 24 24" 
+                stroke="currentColor"
+              >
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+              </svg>
+              {inWishlist ? 'Remove from Wishlist' : 'Add to Wishlist'}
+            </button>
           </div>
         </div>
       </div>
@@ -226,12 +240,52 @@ const UserDashboard = () => {
   const [sortBy, setSortBy] = useState('newest'); // newest, expiry, price
   const [selectedCoupon, setSelectedCoupon] = useState(null);
   const [showModal, setShowModal] = useState(false);
+  const [wishlist, setWishlist] = useState(new Set());
+  const [loadingWishlist, setLoadingWishlist] = useState(false);
   
   const user = JSON.parse(localStorage.getItem('user') || '{"name": "User"}');
 
   useEffect(() => {
     fetchCoupons();
+    fetchWishlist();
   }, []);
+
+  const fetchWishlist = async () => {
+    try {
+      const response = await api.get('/wishlist');
+      const wishlistCoupons = response.data;
+      const wishlistIds = new Set(wishlistCoupons.map(c => c._id));
+      setWishlist(wishlistIds);
+    } catch (err) {
+      console.error('Failed to fetch wishlist:', err);
+    }
+  };
+
+  const toggleWishlist = async (couponId) => {
+    if (loadingWishlist) return;
+    
+    setLoadingWishlist(true);
+    try {
+      const isInWishlist = wishlist.has(couponId);
+      
+      if (isInWishlist) {
+        await api.delete(`/wishlist/${couponId}`);
+        setWishlist(prev => {
+          const newSet = new Set(prev);
+          newSet.delete(couponId);
+          return newSet;
+        });
+      } else {
+        await api.post(`/wishlist/${couponId}`);
+        setWishlist(prev => new Set([...prev, couponId]));
+      }
+    } catch (err) {
+      console.error('Failed to update wishlist:', err);
+      setError(err.response?.data?.message || 'Failed to update wishlist');
+    } finally {
+      setLoadingWishlist(false);
+    }
+  };
 
   const fetchCoupons = async () => {
     setIsLoading(true);
@@ -356,36 +410,19 @@ const UserDashboard = () => {
   const isUsed = (couponId) => usedCoupons.has(couponId);
 
   return (
-    <div className="relative min-h-screen bg-slate-50 text-slate-900 font-sans">
+    <>
+    <div className="relative min-h-screen bg-slate-50 text-slate-900 font-sans overflow-x-hidden">
       <ParticleBackground />
 
       {/* Navbar */}
-      <nav className="fixed top-0 w-full z-40 bg-white/80 backdrop-blur-md border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            <div className="flex items-center">
-              <img 
-                src="/img/a.png" 
-                alt="LAYERS Logo" 
-                className="w-8 h-8 object-contain mr-2"
-              />
-              <span className="text-xl font-bold tracking-tight text-slate-800">LAYERS</span>
-            </div>
-            
-            <div className="flex items-center gap-4">
-              <div className="hidden sm:block text-sm text-slate-600 mr-2">
-                Welcome back, <span className="font-semibold text-slate-900">{user.name}</span>
-              </div>
-              <button 
-                onClick={handleLogout}
-                className=" flex px-5 py-2.5 text-sm font-bold text-white bg-slate-900 rounded hover:bg-slate-800 transition-all hover:-translate-y-0.5"
-              >
-                <span>Logout</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      </nav>
+      <Navbar 
+        user={user}
+        onLogout={handleLogout}
+        dashboardLinks={[
+          { label: 'Dashboard', path: '/user/dashboard' },
+          { label: 'Wishlist', path: '/user/wishlist' }
+        ]}
+      />
 
       {/* Main Content */}
       <main className="relative z-10 pt-24 pb-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -489,7 +526,6 @@ const UserDashboard = () => {
               filteredAndSortedCoupons.map(coupon => {
                 const expired = isExpired(coupon.expiryDate);
                 const used = isUsed(coupon._id);
-                const totalIssued = Number(coupon.totalCouponsIssued) || Number(coupon.maxUsage) || Number(coupon.totalCount) || 0;
                 
                 return (
                   <div 
@@ -527,18 +563,39 @@ const UserDashboard = () => {
                         </div>
                         <div className="flex flex-col items-end gap-2">
                           <span className="text-2xl font-bold text-slate-900">{coupon.discount}</span>
-                          <button
-                            onClick={() => {
-                              setSelectedCoupon(coupon);
-                              setShowModal(true);
-                            }}
-                            className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-all"
-                            title="More Info"
-                          >
-                            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                            </svg>
-                          </button>
+                          <div className="flex items-center gap-2">
+                            <button
+                              onClick={() => toggleWishlist(coupon._id)}
+                              disabled={loadingWishlist}
+                              className={`p-1.5 rounded-lg transition-all ${
+                                wishlist.has(coupon._id)
+                                  ? 'text-red-500 hover:text-red-600 hover:bg-red-50'
+                                  : 'text-slate-400 hover:text-red-500 hover:bg-red-50'
+                              }`}
+                              title={wishlist.has(coupon._id) ? 'Remove from Wishlist' : 'Add to Wishlist'}
+                            >
+                              <svg 
+                                className="w-5 h-5" 
+                                fill={wishlist.has(coupon._id) ? 'currentColor' : 'none'} 
+                                viewBox="0 0 24 24" 
+                                stroke="currentColor"
+                              >
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                              </svg>
+                            </button>
+                            <button
+                              onClick={() => {
+                                setSelectedCoupon(coupon);
+                                setShowModal(true);
+                              }}
+                              className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-all"
+                              title="More Info"
+                            >
+                              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                              </svg>
+                            </button>
+                          </div>
                         </div>
                       </div>
 
@@ -572,9 +629,7 @@ const UserDashboard = () => {
                           {Number(coupon.minimumPrice) > 0 && (
                             <span>Min: ₹{Number(coupon.minimumPrice)}</span>
                           )}
-                          {totalIssued > 0 && (
-                            <span>{Math.max(0, totalIssued - (coupon.usageCount || 0))} left</span>
-                          )}
+                          <span>Used: {coupon.usageCount || 0}</span>
                         </div>
                       </div>
 
@@ -631,9 +686,13 @@ const UserDashboard = () => {
         }}
         onUse={handleUseCoupon}
         isUsed={selectedCoupon ? isUsed(selectedCoupon._id) : false}
+        onToggleWishlist={toggleWishlist}
+        inWishlist={selectedCoupon ? wishlist.has(selectedCoupon._id) : false}
+        loadingWishlist={loadingWishlist}
       />
-      <Footer />
     </div>
+      <Footer />
+      </>
   );
 };
 

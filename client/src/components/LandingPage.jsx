@@ -1,7 +1,9 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import api from '../utils/api';
 import Footer from './Footer';
+import Navbar from './Navbar';
+import ContactForm from './ContactForm';
+import ElevenLabs from './agent';
 
 // --- Internal Component: Subtle Background (Simplified) ---
 // Removed complex connecting lines, kept only subtle floating dots for texture
@@ -73,161 +75,19 @@ const SimpleBackground = () => {
   return <canvas ref={canvasRef} className="absolute inset-0 z-0 pointer-events-none" />;
 };
 
-// --- Contact Form Component (Professional Style) ---
-const ContactForm = () => {
-  const [formData, setFormData] = useState({ name: '', email: '', subject: '', query: '' });
-  const [loading, setLoading] = useState(false);
-  const [success, setSuccess] = useState('');
-
-  const handleChange = (e) => setFormData({ ...formData, [e.target.name]: e.target.value });
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setLoading(true);
-    // Simulation
-    setTimeout(() => {
-      setSuccess('Message sent successfully.');
-      setLoading(false);
-    }, 1000);
-  };
-
-  return (
-    <form onSubmit={handleSubmit} className="bg-white rounded-xl shadow-sm border border-slate-200 p-8">
-      {success && <div className="mb-6 p-4 bg-green-50 text-green-700 rounded-lg text-sm border border-green-100">{success}</div>}
-
-      <div className="grid md:grid-cols-2 gap-6 mb-6">
-        <div>
-          <label className="block text-sm font-semibold text-slate-700 mb-2">Name</label>
-          <input
-            type="text"
-            name="name"
-            value={formData.name}
-            onChange={handleChange}
-            required
-            className="w-full px-4 py-3 rounded-lg bg-white border border-slate-300 focus:border-slate-900 focus:ring-1 focus:ring-slate-900 outline-none transition-all placeholder:text-slate-400"
-            placeholder="John Doe"
-          />
-        </div>
-        <div>
-          <label className="block text-sm font-semibold text-slate-700 mb-2">Email</label>
-          <input
-            type="email"
-            name="email"
-            value={formData.email}
-            onChange={handleChange}
-            required
-            className="w-full px-4 py-3 rounded-lg bg-white border border-slate-300 focus:border-slate-900 focus:ring-1 focus:ring-slate-900 outline-none transition-all placeholder:text-slate-400"
-            placeholder="john@company.com"
-          />
-        </div>
-      </div>
-
-      <div className="mb-6">
-        <label className="block text-sm font-semibold text-slate-700 mb-2">Subject</label>
-        <input
-          type="text"
-          name="subject"
-          value={formData.subject}
-          onChange={handleChange}
-          required
-          className="w-full px-4 py-3 rounded-lg bg-white border border-slate-300 focus:border-slate-900 focus:ring-1 focus:ring-slate-900 outline-none transition-all placeholder:text-slate-400"
-          placeholder="Inquiry about..."
-        />
-      </div>
-
-      <div className="mb-8">
-        <label className="block text-sm font-semibold text-slate-700 mb-2">Message</label>
-        <textarea
-          name="query"
-          value={formData.query}
-          onChange={handleChange}
-          required
-          rows="4"
-          className="w-full px-4 py-3 rounded-lg bg-white border border-slate-300 focus:border-slate-900 focus:ring-1 focus:ring-slate-900 outline-none transition-all resize-none placeholder:text-slate-400"
-          placeholder="How can we help you?"
-        />
-      </div>
-
-      <button
-        type="submit"
-        disabled={loading}
-        className="w-full px-8 py-3.5 bg-slate-900 text-white font-semibold rounded-lg hover:bg-slate-800 transition-all disabled:opacity-70"
-      >
-        {loading ? 'Sending...' : 'Send Message'}
-      </button>
-    </form>
-  );
-};
-
 // --- Landing Page Component ---
 const LandingPage = () => {
   const navigate = useNavigate();
-  const [scrolled, setScrolled] = useState(false);
-
-  useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 10);
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
-
   const handleNavigation = (path, state = {}) => navigate(path, { state });
 
   return (
-    <div className="relative min-h-screen bg-white text-slate-900 font-sans">
+    <div className="relative min-h-screen bg-white text-slate-900 font-sans overflow-x-hidden">
 
       {/* Subtle Background */}
       <SimpleBackground />
 
       {/* Navigation Bar */}
-      <nav className={`fixed top-0 w-full z-50 transition-all duration-300 border-b ${scrolled ? 'bg-white/80 backdrop-blur-md border-slate-200 py-3' : 'bg-transparent border-transparent py-5'
-        }`}>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex justify-between items-center">
-          <div className="flex items-center gap-3 cursor-pointer" onClick={() => navigate('/')}>
-            <img 
-              src="/img/a.png" 
-              alt="LAYERS Logo" 
-              className="w-8 h-8 object-contain"
-            />
-            <span className="text-lg font-bold tracking-tight text-slate-900">LAYERS</span>
-          </div>
-
-          <div className="hidden md:flex items-center space-x-8">
-            <a href="#features" className="text-sm font-medium text-slate-600 hover:text-slate-900 transition-colors">Features</a>
-            <a href="#contact" className="text-sm font-medium text-slate-600 hover:text-slate-900 transition-colors">Contact Us</a>
-          <button
-  onClick={() => handleNavigation('/login')}
-  className="flex items-center gap-4 bg-white rounded-full shadow-md px-6 py-2 hover:shadow-lg transition-all"
->
-  {/* Left orange icon box */}
-  <span className="flex items-center justify-center w-8 h-8 bg-orange-500 rounded-xl">
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      className="w-5 h-5 text-white"
-      fill="none"
-      viewBox="0 0 24 24"
-      stroke="currentColor"
-      strokeWidth={2}
-    >
-      <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-    </svg>
-  </span>
-
-  {/* Text */}
-  <span className="text-base font-bold text-black  ">
-    Login
-  </span>
-</button>
-
-            {/* Kept the button style you liked */}
-            <button
-              onClick={() => handleNavigation('/register')}
-              className="px-5 py-2.5 text-sm font-bold text-white bg-slate-900 rounded-full hover:bg-slate-800 transition-all hover:-translate-y-0.5"
-            >
-              Get Started
-            </button>
-          </div>
-        </div>
-      </nav>
+      <Navbar showAuthButtons={true} />
 
       {/* Hero Section */}
       <section className="relative pt-32 pb-20 lg:pt-40 lg:pb-32 overflow-hidden">
@@ -337,7 +197,7 @@ const LandingPage = () => {
               </div>
 
               {/* Decorative element behind */}
-              <div className="absolute top-10 -right-10 w-full h-full bg-slate-100 rounded-2xl -z-10"></div>
+              <div className="absolute top-10 right-0 w-[calc(100%-2.5rem)] h-full bg-slate-100 rounded-2xl -z-10"></div>
             </div>
           </div>
         </div>
@@ -471,6 +331,7 @@ const LandingPage = () => {
             </div>
 
             <ContactForm />
+             
           </div>
         </div>
       </section>

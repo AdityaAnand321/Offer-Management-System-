@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../utils/api';
 import Footer from './Footer';
+import Navbar from './Navbar';
 import { useLoading } from '../contexts/LoadingContext';
 
 // --- Internal Component: Custom Particle Background ---
@@ -110,7 +111,6 @@ const StoreDashboard = () => {
     discount: '',
     redirectLink: '',
     expiryDate: '',
-    totalCouponsIssued: '',
     minimumPrice: '',
     category: ''
   });
@@ -165,8 +165,9 @@ const StoreDashboard = () => {
       errors.title = 'Title must be at least 3 characters';
     }
     
-    if (!formData.discount || formData.discount.trim().length < 1) {
-      errors.discount = 'Discount is required';
+    // Discount is optional, but if provided, validate it
+    if (formData.discount && formData.discount.trim().length < 1) {
+      errors.discount = 'Discount cannot be empty if provided';
     }
     
     if (!formData.redirectLink) {
@@ -181,12 +182,11 @@ const StoreDashboard = () => {
       errors.expiryDate = 'Expiry date cannot be in the past';
     }
     
-    if (!formData.totalCouponsIssued || Number(formData.totalCouponsIssued) < 1) {
-      errors.totalCouponsIssued = 'Total coupons issued must be at least 1';
-    }
-    
-    if (formData.minimumPrice === '' || formData.minimumPrice === null || Number(formData.minimumPrice) < 0) {
-      errors.minimumPrice = 'Minimum price must be 0 or greater';
+    // Minimum price is optional, but if provided, must be valid
+    if (formData.minimumPrice !== '' && formData.minimumPrice !== null && formData.minimumPrice !== undefined) {
+      if (Number(formData.minimumPrice) < 0) {
+        errors.minimumPrice = 'Minimum price cannot be negative';
+      }
     }
     
     if (!formData.category) {
@@ -235,7 +235,6 @@ const StoreDashboard = () => {
       discount: coupon.discount,
       redirectLink: coupon.redirectLink,
       expiryDate: coupon.expiryDate.split('T')[0],
-      totalCouponsIssued: coupon.totalCouponsIssued || coupon.maxUsage || coupon.totalCount || '',
       minimumPrice: coupon.minimumPrice || '',
       category: coupon.category || ''
     });
@@ -263,7 +262,6 @@ const StoreDashboard = () => {
       discount: '',
       redirectLink: '',
       expiryDate: '',
-      totalCouponsIssued: '',
       minimumPrice: '',
       category: ''
     });
@@ -307,12 +305,7 @@ const StoreDashboard = () => {
     </svg>
   );
 
-  const LogoutIcon = () => (
-    <svg className="w-5 h-5 ml-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-    </svg>
-  );
-
+  
   const CloseIcon = () => (
     <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -320,7 +313,7 @@ const StoreDashboard = () => {
   );
 
   return (
-    <div className="relative min-h-screen bg-slate-50 text-slate-900 font-sans selection:bg-blue-100 selection:text-blue-900">
+    <div className="relative min-h-screen bg-slate-50 text-slate-900 font-sans selection:bg-blue-100 selection:text-blue-900 overflow-x-hidden">
       <style>{`
         @keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
         .animate-fade-in-up { animation: fadeInUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
@@ -329,49 +322,14 @@ const StoreDashboard = () => {
       <ParticleBackground />
 
       {/* Navbar */}
-      <nav className="fixed top-0 w-full z-40 bg-white/70 backdrop-blur-lg border-b border-white/20 shadow-sm transition-all duration-300">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-20">
-            <div className="flex items-center group cursor-pointer" onClick={() => navigate('/')}>
-              <img 
-                src="/img/a.png" 
-                alt="LAYERS Logo" 
-                className="w-10 h-10 object-contain mr-3 group-hover:scale-105 transition-transform duration-300"
-              />
-              <span className="text-2xl font-extrabold tracking-tight text-slate-800 group-hover:text-blue-600 transition-colors">LAYERS</span>
-            </div>
-            
-            <div className="flex items-center gap-4 md:gap-6">
-              <div className="hidden md:block text-sm text-slate-500 text-right">
-                <div className="text-xs uppercase tracking-wider font-semibold text-slate-400">Signed in as</div>
-                <div className="font-bold text-slate-900">{user.name}</div>
-              </div>
-              
-              <div className="flex items-center gap-3">
-               <button
-  onClick={() => navigate('/store/analytics')}
-  className="hidden md:flex items-center gap-2 px-4 py-2 text-sm font-semibold text-black-600 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
->
-  <img
-    src="https://img.icons8.com/matisse/100/analytics.png"
-    alt="Advanced Analytics"
-    className="w-10 h-10 opacity-80 group-hover:opacity-100"
-  />
-  Analytics
-</button>
-
-                <button 
-                  onClick={handleLogout}
-                  className=" flex px-5 py-2.5 text-sm font-bold text-white bg-slate-900 rounded-full hover:bg-slate-800 transition-all hover:-translate-y-0.5"
-                >
-                  Logout
-                  <LogoutIcon />
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </nav>
+      <Navbar 
+        user={user}
+        onLogout={handleLogout}
+        dashboardLinks={[
+          { label: 'Dashboard', path: '/store/dashboard' },
+          { label: 'Analytics', path: '/store/analytics' }
+        ]}
+      />
 
       {/* Main Content */}
       <main className="relative z-10 pt-32 pb-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -449,14 +407,13 @@ const StoreDashboard = () => {
                       )}
                     </div>
                     <div className="space-y-2">
-                      <label className="text-sm font-semibold text-slate-700">Discount Amount *</label>
+                      <label className="text-sm font-semibold text-slate-700">Discount Amount</label>
                       <input
                         type="text"
                         name="discount"
                         value={formData.discount}
                         onChange={handleChange}
-                        placeholder="e.g. 20% OFF or ₹100"
-                        required
+                        placeholder="e.g. 20% OFF or ₹100 (optional)"
                         className={`w-full px-4 py-3 rounded-xl border outline-none transition-all ${
                           formErrors.discount 
                             ? 'border-red-300 focus:border-red-500 focus:ring-2 focus:ring-red-200' 
@@ -541,31 +498,10 @@ const StoreDashboard = () => {
                         <p className="text-xs text-red-600">{formErrors.expiryDate}</p>
                       )}
                     </div>
-                    <div className="space-y-2">
-                      <label className="text-sm font-semibold text-slate-700">Total Coupons Issued *</label>
-                      <input
-                        type="number"
-                        name="totalCouponsIssued"
-                        value={formData.totalCouponsIssued}
-                        onChange={handleChange}
-                        required
-                        min="1"
-                        placeholder="100"
-                        className={`w-full px-4 py-3 rounded-xl border outline-none transition-all ${
-                          formErrors.totalCouponsIssued 
-                            ? 'border-red-300 focus:border-red-500 focus:ring-2 focus:ring-red-200' 
-                            : 'border-slate-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200'
-                        }`}
-                      />
-                      {formErrors.totalCouponsIssued && (
-                        <p className="text-xs text-red-600">{formErrors.totalCouponsIssued}</p>
-                      )}
-                      <p className="text-xs text-slate-500">Total number of coupons to be issued</p>
-                    </div>
                   </div>
 
                   <div className="space-y-2">
-                    <label className="text-sm font-semibold text-slate-700">Minimum Price (₹) *</label>
+                    <label className="text-sm font-semibold text-slate-700">Minimum Price (₹)</label>
                     <div className="relative">
                       <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-600 font-semibold">₹</span>
                       <input
@@ -573,10 +509,9 @@ const StoreDashboard = () => {
                         name="minimumPrice"
                         value={formData.minimumPrice}
                         onChange={handleChange}
-                        required
                         min="0"
                         step="0.01"
-                        placeholder="0.00"
+                        placeholder="0.00 (optional)"
                         className={`w-full pl-10 pr-4 py-3 rounded-xl border outline-none transition-all ${
                           formErrors.minimumPrice 
                             ? 'border-red-300 focus:border-red-500 focus:ring-2 focus:ring-red-200' 
@@ -587,7 +522,7 @@ const StoreDashboard = () => {
                     {formErrors.minimumPrice && (
                       <p className="text-xs text-red-600">{formErrors.minimumPrice}</p>
                     )}
-                    <p className="text-xs text-slate-500">Minimum purchase amount required to use this coupon</p>
+                    <p className="text-xs text-slate-500">Minimum purchase amount required to use this coupon (optional)</p>
                   </div>
 
                   <div className="space-y-2">
@@ -678,8 +613,6 @@ const StoreDashboard = () => {
             ) : (
               coupons.map((coupon, index) => {
                 const expired = isExpired(coupon.expiryDate);
-                const totalIssued = coupon.totalCouponsIssued || coupon.maxUsage || coupon.totalCount || 0;
-                const percentUsed = totalIssued > 0 ? (coupon.usageCount / totalIssued) * 100 : 0;
                 
                 return (
                   <div 
@@ -726,20 +659,11 @@ const StoreDashboard = () => {
                         <code className="font-mono font-bold text-slate-700 text-lg">{coupon.code}</code>
                       </div>
 
-                      {/* Usage Progress */}
-                      <div className="space-y-2">
-                        <div className="flex justify-between text-xs font-medium text-slate-500">
-                          <span>Usage</span>
-                          <span>{coupon.usageCount} / {totalIssued || '∞'}</span>
+                      {/* Usage Count */}
+                      <div className="mb-4">
+                        <div className="text-xs font-medium text-slate-500">
+                          <span>Used: {coupon.usageCount || 0} times</span>
                         </div>
-                        {totalIssued > 0 && (
-                          <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
-                            <div 
-                              className={`h-full rounded-full ${percentUsed > 90 ? 'bg-red-500' : 'bg-sky-400'}`} 
-                              style={{ width: `${Math.min(percentUsed, 100)}%` }}
-                            />
-                          </div>
-                        )}
                       </div>
                       
                       <div className="mt-4 pt-4 border-t border-slate-100 text-xs text-slate-400 flex justify-between">
